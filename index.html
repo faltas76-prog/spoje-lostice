@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Odjezdy Loštice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Rychlé vyhledání jízdních řádů z Loštic a zpět přes IDOS.">
+<meta name="theme-color" content="#e9edf1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b131c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loštice">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root {
+  /* Layout: jeden sloupec, hlavička jako zastávková cedule, přepínač Autobusy/Vlaky, cíle jako velká tlačítka s přímým odkazem do IDOS */
+  --bg: #e9edf1;
+  --fg: #0e1a28;
+  --muted: #53647a;
+  --card: #ffffff;
+  --line: #c6d0db;
+  --bus: #f2b705;
+  --bus-ink: #17120a;
+  --rail: #1d4f91;
+  --rail-ink: #ffffff;
+  --focus: #1d4f91;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b131c; --fg: #e8edf3; --muted: #92a3b6; --card: #131f2c; --line: #26374a;
+    --rail: #2f6fbd; --focus: #f2b705; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b131c; --fg: #e8edf3; --muted: #92a3b6; --card: #131f2c; --line: #26374a;
+  --rail: #2f6fbd; --focus: #f2b705; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  padding-block: 16px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+a, button, input { font: inherit; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* header */
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.plate {
+  display: flex; flex-direction: column; background: var(--bus); color: var(--bus-ink);
+  padding: 8px 20px 10px; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px var(--bus), inset 0 0 0 5px var(--bus-ink);
+}
+.plate small { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.plate b { font-family: var(--f-display); font-weight: 700; font-size: 52px; line-height: .95; }
+.head p { margin: 0; color: var(--muted); font-size: 14px; flex: 1 1 140px; min-width: 0; }
+
+/* segmented controls */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.seg button {
+  border: 0; background: transparent; color: var(--fg); min-height: 44px; padding: 6px 10px;
+  border-radius: 9px; font-weight: 600; cursor: pointer; min-width: 0;
+}
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.tabs button { font-family: var(--f-display); font-size: 22px; letter-spacing: .02em; }
+
+.label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+
+/* time */
+.when { display: flex; flex-direction: column; gap: 10px; }
+.when-fields { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.when-fields input {
+  width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--card); color: var(--fg); font-variant-numeric: tabular-nums;
+}
+.hint { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* destinations */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dest {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px;
+  padding: 8px 14px; background: var(--card); color: var(--fg); text-decoration: none;
+  border: 1px solid var(--line); border-left: 6px solid var(--bus); border-radius: 10px;
+  font-family: var(--f-display); font-size: 23px; font-weight: 600; line-height: 1.05;
+}
+.dest span { min-width: 0; overflow-wrap: anywhere; }
+.dest i { font-style: normal; color: var(--muted); font-size: 20px; flex: none; }
+.dest:active { transform: translateY(1px); }
+
+.other { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.other input {
+  min-width: 0; min-height: 52px; padding: 8px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--card); color: var(--fg);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px;
+  padding: 8px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; text-align: center;
+  background: var(--bus); color: var(--bus-ink); border: 0; cursor: pointer;
+}
+.btn.rail { background: var(--rail); color: var(--rail-ink); }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+/* train cards */
+.route { background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--rail); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.route h2 { margin: 0; font-family: var(--f-display); font-size: 28px; line-height: 1; font-weight: 700; overflow-wrap: anywhere; }
+.route .seg { background: var(--bg); }
+.route .seg button { font-size: 15px; }
+.route .acts { display: grid; gap: 8px; }
+.route p { margin: 0; }
+
+/* install hint */
+.install { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.install p { margin: 0; flex: 1 1 160px; min-width: 0; font-size: 14px; }
+.install .btn { min-height: 44px; }
+.install .x { border: 0; background: transparent; color: var(--muted); min-height: 44px; min-width: 44px; font-size: 22px; cursor: pointer; }
+
+.foot { margin: 0; font-size: 13px; color: var(--muted); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .dest, .btn { transition: transform .08s ease; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="plate"><small>Zastávka</small><b>Loštice</b></div>
+    <p>Spoje z Loštic a zpět, vlaky z Moravičan a ze Zábřehu. Hledání běží na IDOS.</p>
+  </header>
+
+  <nav class="seg tabs" aria-label="Druh dopravy">
+    <button type="button" id="tab-autobusy" aria-pressed="true">Autobusy</button>
+    <button type="button" id="tab-vlaky" aria-pressed="false">Vlaky</button>
+  </nav>
+
+  <section class="when" aria-label="Kdy">
+    <div>
+      <p class="label">Kdy jedete</p>
+      <div class="seg" id="when-seg">
+        <button type="button" data-when="now" aria-pressed="true">Teď</button>
+        <button type="button" data-when="custom" aria-pressed="false">Jiný čas</button>
+      </div>
+    </div>
+    <div class="when-fields" id="when-fields" hidden>
+      <input type="date" id="f-date" aria-label="Datum">
+      <input type="time" id="f-time" aria-label="Čas odjezdu">
+    </div>
+    <p class="hint" id="when-hint">Hledá se od aktuálního času.</p>
+  </section>
+
+  <main>
+    <div id="panel-autobusy" class="block">
+      <div>
+        <p class="label">Směr</p>
+        <div class="seg" id="dir-seg">
+          <button type="button" data-dir="from" aria-pressed="true">Z Loštic</button>
+          <button type="button" data-dir="to" aria-pressed="false">Do Loštic</button>
+        </div>
+      </div>
+      <div>
+        <p class="label" id="dest-label">Kam</p>
+        <div class="grid" id="dest-grid"></div>
+      </div>
+      <div>
+        <p class="label">Jiné místo</p>
+        <div class="other">
+          <input type="text" id="other" placeholder="Název obce nebo města" autocomplete="off" aria-label="Jiné místo">
+          <a class="btn" id="other-go" href="#" target="_blank" rel="noopener" aria-disabled="true">Hledat</a>
+        </div>
+      </div>
+      <a class="btn ghost" id="board-bus" href="#" target="_blank" rel="noopener">Tabule odjezdů z Loštic</a>
+    </div>
+
+    <div id="panel-vlaky" class="block" hidden>
+      <div class="route" id="route-1"></div>
+      <div class="route" id="route-2"></div>
+    </div>
+  </main>
+
+  <aside class="install" id="install" hidden>
+    <p id="install-text"></p>
+    <button type="button" class="btn" id="install-btn" hidden>Nainstalovat</button>
+    <button type="button" class="x" id="install-x" aria-label="Zavřít">×</button>
+  </aside>
+
+  <p class="foot">IDOS nemá veřejné rozhraní, proto stránka jízdní řády sama nenačítá. Každé klepnutí otevře IDOS s vyplněným spojením a časem.</p>
+</div>
+
+<script>
+(function () {
+  var DESTS = ["Mohelnice", "Zábřeh", "Šumperk", "Moravičany", "Palonín", "Bílá Lhota", "Bouzov", "Vlčice", "Obectov", "Pavlov"];
+  var QUERY = { "Mohelnice": "Mohelnice; okres Šumperk" };
+  var ROUTES = [
+    { id: "route-1", a: "Moravičany", b: "Olomouc hl.n.", short: "Olomouc", note: "" },
+    { id: "route-2", a: "Zábřeh na Moravě", b: "Praha hl.n.", short: "Praha", note: "Rychlíky poznáte v IDOS podle označení R nebo Ex." }
+  ];
+  var S = { tab: "autobusy", dir: "from", when: "now", date: "", time: "", r: { "route-1": "fwd", "route-2": "fwd" } };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem("lostice-odjezdy") || "{}");
+    if (saved.dir === "from" || saved.dir === "to") S.dir = saved.dir;
+    if (saved.r) { for (var k in S.r) { if (saved.r[k] === "fwd" || saved.r[k] === "rev") S.r[k] = saved.r[k]; } }
+  } catch (e) {}
+  function save() { try { localStorage.setItem("lostice-odjezdy", JSON.stringify({ dir: S.dir, r: S.r })); } catch (e) {} }
+
+  var $ = function (s) { return document.querySelector(s); };
+  var enc = encodeURIComponent;
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  (function initNow() {
+    var d = new Date();
+    S.date = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    S.time = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    $("#f-date").value = S.date;
+    $("#f-time").value = S.time;
+  })();
+
+  function spojeni(mode, from, to) {
+    var u = "https://idos.cz/" + mode + "/spojeni/?f=" + enc(from) + "&t=" + enc(to) + "&submit=true";
+    if (S.when === "custom" && S.date && S.time) {
+      var p = S.date.split("-");
+      u += "&date=" + enc(+p[2] + "." + +p[1] + "." + p[0]) + "&time=" + enc(S.time);
+    }
+    return u;
+  }
+  function odjezdy(mode, station) {
+    return "https://idos.cz/" + mode + "/odjezdy/?f=" + enc(station) + "&submit=true";
+  }
+  function setPressed(root, attr, val) {
+    root.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute(attr) === val));
+    });
+  }
+
+  function renderWhen() {
+    setPressed($("#when-seg"), "data-when", S.when);
+    $("#when-fields").hidden = S.when !== "custom";
+    var h = "Hledá se od aktuálního času.";
+    if (S.when === "custom" && S.date && S.time) {
+      var p = S.date.split("-");
+      h = "Hledá se od " + +p[2] + ". " + +p[1] + ". " + p[0] + " v " + S.time + ".";
+    }
+    $("#when-hint").textContent = h;
+  }
+
+  function busLink(place) {
+    place = QUERY[place] || place;
+    return S.dir === "from" ? spojeni("autobusy", "Loštice", place) : spojeni("autobusy", place, "Loštice");
+  }
+  function renderBus() {
+    setPressed($("#dir-seg"), "data-dir", S.dir);
+    $("#dest-label").textContent = S.dir === "from" ? "Kam jedete z Loštic" : "Odkud jedete do Loštic";
+    var grid = $("#dest-grid");
+    if (!grid.children.length) {
+      DESTS.forEach(function (d) {
+        var a = document.createElement("a");
+        a.className = "dest";
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.dataset.place = d;
+        a.innerHTML = "<span></span><i aria-hidden='true'>›</i>";
+        a.firstChild.textContent = d;
+        grid.appendChild(a);
+      });
+    }
+    grid.querySelectorAll("a").forEach(function (a) { a.href = busLink(a.dataset.place); });
+    var v = $("#other").value.trim();
+    var go = $("#other-go");
+    go.href = v ? busLink(v) : "#";
+    go.setAttribute("aria-disabled", v ? "false" : "true");
+    $("#board-bus").href = odjezdy("autobusy", "Loštice");
+  }
+
+  function renderRoutes() {
+    ROUTES.forEach(function (r) {
+      var el = document.getElementById(r.id);
+      var rev = S.r[r.id] === "rev";
+      var from = rev ? r.b : r.a;
+      var to = rev ? r.a : r.b;
+      var fromShort = rev ? r.short : r.a;
+      var toShort = rev ? r.a : r.short;
+      el.innerHTML = "";
+      var h = document.createElement("h2");
+      h.textContent = r.a + " ⇄ " + r.short;
+      var seg = document.createElement("div");
+      seg.className = "seg";
+      [["fwd", r.a + " → " + r.short], ["rev", r.short + " → " + r.a]].forEach(function (o) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = o[1];
+        b.setAttribute("aria-pressed", String(S.r[r.id] === o[0]));
+        b.addEventListener("click", function () { S.r[r.id] = o[0]; save(); renderRoutes(); });
+        seg.appendChild(b);
+      });
+      var acts = document.createElement("div");
+      acts.className = "acts";
+      var a1 = document.createElement("a");
+      a1.className = "btn rail";
+      a1.target = "_blank"; a1.rel = "noopener";
+      a1.href = spojeni("vlaky", from, to);
+      a1.textContent = "Najít spoje: " + fromShort + " → " + toShort;
+      var a2 = document.createElement("a");
+      a2.className = "btn ghost";
+      a2.target = "_blank"; a2.rel = "noopener";
+      a2.href = odjezdy("vlaky", from);
+      a2.textContent = "Tabule odjezdů: " + fromShort;
+      acts.appendChild(a1); acts.appendChild(a2);
+      el.appendChild(h); el.appendChild(seg); el.appendChild(acts);
+      if (r.note) { var p = document.createElement("p"); p.className = "hint"; p.textContent = r.note; el.appendChild(p); }
+    });
+  }
+
+  function renderTab() {
+    $("#tab-autobusy").setAttribute("aria-pressed", String(S.tab === "autobusy"));
+    $("#tab-vlaky").setAttribute("aria-pressed", String(S.tab === "vlaky"));
+    $("#panel-autobusy").hidden = S.tab !== "autobusy";
+    $("#panel-vlaky").hidden = S.tab !== "vlaky";
+  }
+  function renderAll() { renderTab(); renderWhen(); renderBus(); renderRoutes(); }
+
+  function readHash() {
+    var h = location.hash.replace("#", "");
+    S.tab = h === "vlaky" ? "vlaky" : "autobusy";
+    renderTab();
+  }
+  function setTab(t) {
+    if (location.hash.replace("#", "") === t) { readHash(); } else { location.hash = t; }
+  }
+
+  $("#tab-autobusy").addEventListener("click", function () { setTab("autobusy"); });
+  $("#tab-vlaky").addEventListener("click", function () { setTab("vlaky"); });
+  $("#when-seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    S.when = b.getAttribute("data-when"); renderAll();
+  });
+  $("#dir-seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    S.dir = b.getAttribute("data-dir"); save(); renderBus();
+  });
+  $("#f-date").addEventListener("input", function (e) { S.date = e.target.value; renderAll(); });
+  $("#f-time").addEventListener("input", function (e) { S.time = e.target.value; renderAll(); });
+  $("#other").addEventListener("input", renderBus);
+  $("#other-go").addEventListener("click", function (e) {
+    if (this.getAttribute("aria-disabled") === "true") e.preventDefault();
+  });
+  window.addEventListener("hashchange", readHash);
+
+  /* instalace na plochu */
+  var inst = $("#install");
+  var deferred = null;
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  function dismissed() { try { return localStorage.getItem("lostice-install-x") === "1"; } catch (e) { return false; } }
+  if (!standalone && !dismissed()) {
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      $("#install-text").textContent = "Na plochu iPhonu: klepněte na Sdílet a pak na Přidat na plochu.";
+      inst.hidden = false;
+    }
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferred = e;
+      $("#install-text").textContent = "Přidejte si Odjezdy Loštice na plochu jako aplikaci.";
+      $("#install-btn").hidden = false;
+      inst.hidden = false;
+    });
+  }
+  $("#install-btn").addEventListener("click", function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; inst.hidden = true; });
+  });
+  $("#install-x").addEventListener("click", function () {
+    inst.hidden = true;
+    try { localStorage.setItem("lostice-install-x", "1"); } catch (e) {}
+  });
+
+  renderAll();
+  readHash();
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
