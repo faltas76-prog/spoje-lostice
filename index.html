@@ -140,6 +140,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
   font-family: var(--f-display); font-size: 23px; font-weight: 600; line-height: 1.05;
 }
 .dest span { min-width: 0; overflow-wrap: anywhere; }
+.dest small { display: block; margin-top: 2px; font-family: var(--f-body); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .dest i { font-style: normal; color: var(--muted); font-size: 20px; flex: none; }
 .dest:active { transform: translateY(1px); }
 
@@ -255,6 +256,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
 (function () {
   var DESTS = ["Mohelnice", "Zábřeh", "Šumperk", "Moravičany", "Palonín", "Bílá Lhota", "Bouzov", "Vlčice", "Obectov", "Pavlov"];
   var QUERY = { "Mohelnice": "Mohelnice; okres Šumperk" };
+  var SUB = { "Mohelnice": "okres Šumperk" };
   var ROUTES = [
     { id: "route-1", a: "Moravičany", b: "Olomouc hl.n.", short: "Olomouc", note: "" },
     { id: "route-2", a: "Zábřeh na Moravě", b: "Praha hl.n.", short: "Praha", note: "Rychlíky poznáte v IDOS podle označení R nebo Ex." }
@@ -325,6 +327,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
         a.dataset.place = d;
         a.innerHTML = "<span></span><i aria-hidden='true'>›</i>";
         a.firstChild.textContent = d;
+        if (SUB[d]) { var s = document.createElement("small"); s.textContent = SUB[d]; a.firstChild.appendChild(s); }
         grid.appendChild(a);
       });
     }
