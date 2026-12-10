@@ -5,8 +5,10 @@
 <title>Odjezdy Loštice</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Rychlé vyhledání jízdních řádů z Loštic a zpět přes IDOS.">
-<meta name="theme-color" content="#e9edf1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b131c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="tc" content="#e9edf1">
+<script>
+try { var __t = localStorage.getItem("lostice-theme"); if (__t === "light" || __t === "dark" || __t === "cyber") document.documentElement.setAttribute("data-theme", __t); } catch (e) {}
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Loštice">
@@ -16,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Rajdhani:wght@600;700&display=swap">
 <style>
 :root {
   /* Layout: jeden sloupec, hlavička jako zastávková cedule, přepínač Autobusy/Vlaky, cíle jako velká tlačítka s přímým odkazem do IDOS */
@@ -30,6 +32,8 @@
   --rail: #1d4f91;
   --rail-ink: #ffffff;
   --focus: #1d4f91;
+  --sel-bg: #0e1a28;
+  --sel-fg: #e9edf1;
   --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
@@ -37,15 +41,45 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --bg: #0b131c; --fg: #e8edf3; --muted: #92a3b6; --card: #131f2c; --line: #26374a;
-    --rail: #2f6fbd; --focus: #f2b705; color-scheme: dark;
+    --rail: #2f6fbd; --focus: #f2b705; --sel-bg: #e8edf3; --sel-fg: #0b131c; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0b131c; --fg: #e8edf3; --muted: #92a3b6; --card: #131f2c; --line: #26374a;
-  --rail: #2f6fbd; --focus: #f2b705; color-scheme: dark;
+  --rail: #2f6fbd; --focus: #f2b705; --sel-bg: #e8edf3; --sel-fg: #0b131c; color-scheme: dark;
 }
+/* Cyberpunk: neonová purpurová noc, žlutá cedule, azurové akcenty */
+:root[data-theme="cyber"] {
+  --bg: #0a0614; --fg: #e9f6ff; --muted: #a18bd0; --card: #140b28; --line: #4a2a8a;
+  --bus: #fcee0a; --bus-ink: #0a0614;
+  --rail: #00e5ff; --rail-ink: #04121a; --focus: #ff2bd6;
+  --sel-bg: #00e5ff; --sel-fg: #04121a;
+  --f-display: "Rajdhani", "Barlow Condensed", "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme="cyber"] body {
+  background-image:
+    linear-gradient(rgba(0, 229, 255, .06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 43, 214, .06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+:root[data-theme="cyber"] .plate { box-shadow: inset 0 0 0 3px var(--bus), inset 0 0 0 5px var(--bus-ink), 0 0 20px rgba(252, 238, 10, .5); }
+:root[data-theme="cyber"] .dest { border-color: var(--line); border-left-color: #ff2bd6; text-transform: uppercase; letter-spacing: 0; font-size: 19px; padding-inline: 10px 8px; box-shadow: 0 0 10px rgba(255, 43, 214, .18); }
+:root[data-theme="cyber"] .route { border-color: var(--line); border-top-color: #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, .2); }
+:root[data-theme="cyber"] .route h2,
+:root[data-theme="cyber"] .tabs button { text-transform: uppercase; letter-spacing: .05em; }
+:root[data-theme="cyber"] .seg { border-color: var(--line); box-shadow: 0 0 10px rgba(0, 229, 255, .15); }
+:root[data-theme="cyber"] .seg button[aria-pressed="true"] { box-shadow: 0 0 14px rgba(0, 229, 255, .6); }
+:root[data-theme="cyber"] .btn { box-shadow: 0 0 14px rgba(252, 238, 10, .4); }
+:root[data-theme="cyber"] .btn.rail { box-shadow: 0 0 14px rgba(0, 229, 255, .5); }
+:root[data-theme="cyber"] .btn.ghost { box-shadow: none; border-color: #ff2bd6; color: #ff7be9; }
+:root[data-theme="cyber"] .other input,
+:root[data-theme="cyber"] .when-fields input { border-color: var(--line); }
+:root[data-theme="cyber"] .other input:focus,
+:root[data-theme="cyber"] .when-fields input:focus { border-color: #ff2bd6; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -82,7 +116,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
   border: 0; background: transparent; color: var(--fg); min-height: 44px; padding: 6px 10px;
   border-radius: 9px; font-weight: 600; cursor: pointer; min-width: 0;
 }
-.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button[aria-pressed="true"] { background: var(--sel-bg); color: var(--sel-fg); }
 .tabs button { font-family: var(--f-display); font-size: 22px; letter-spacing: .02em; }
 
 .label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
@@ -197,6 +231,16 @@ a, button, input { font: inherit; touch-action: manipulation; }
       <div class="route" id="route-2"></div>
     </div>
   </main>
+
+  <section aria-label="Vzhled">
+    <p class="label">Vzhled</p>
+    <div class="seg" id="theme-seg">
+      <button type="button" data-th="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-th="light" aria-pressed="false">Den</button>
+      <button type="button" data-th="dark" aria-pressed="false">Noc</button>
+      <button type="button" data-th="cyber" aria-pressed="false">Cyber</button>
+    </div>
+  </section>
 
   <aside class="install" id="install" hidden>
     <p id="install-text"></p>
@@ -365,6 +409,32 @@ a, button, input { font: inherit; touch-action: manipulation; }
     if (this.getAttribute("aria-disabled") === "true") e.preventDefault();
   });
   window.addEventListener("hashchange", readHash);
+
+  /* vzhled: Auto, Den, Noc, Cyber */
+  var TC = { light: "#e9edf1", dark: "#0b131c", cyber: "#0a0614" };
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return TC[t] ? t : "auto";
+  }
+  function syncTheme() {
+    var t = currentTheme();
+    setPressed($("#theme-seg"), "data-th", t);
+    var c = TC[t] || ((window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? TC.dark : TC.light);
+    $("#tc").setAttribute("content", c);
+  }
+  $("#theme-seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var t = b.getAttribute("data-th");
+    if (t === "auto") { document.documentElement.removeAttribute("data-theme"); }
+    else { document.documentElement.setAttribute("data-theme", t); }
+    try { if (t === "auto") localStorage.removeItem("lostice-theme"); else localStorage.setItem("lostice-theme", t); } catch (err) {}
+    syncTheme();
+  });
+  if (window.matchMedia) {
+    var mq = matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", syncTheme);
+  }
+  syncTheme();
 
   /* instalace na plochu */
   var inst = $("#install");

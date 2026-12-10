@@ -22,3 +22,4 @@ Aplikace se pak spouští z plochy na celou obrazovku a otevře se i bez připoj
 
 - Seznam obcí je v `index.html` v proměnné `DESTS`. Když IDOS potřebuje upřesnění názvu, přidejte ho do `QUERY` (například Mohelnice je tam jako `Mohelnice; okres Šumperk`).
 - Po změně souborů zvyšte číslo verze v `sw.js` (`lostice-v1` na `lostice-v2`), aby se telefony aktualizovaly.
+- Vzhled (Auto, Den, Noc, Cyber) se přepíná dole na stránce a pamatuje se. Barvy jednotlivých vzhledů jsou na začátku `<style>` v `index.html`.
