@@ -172,6 +172,13 @@ a, button, input { font: inherit; touch-action: manipulation; }
 .install .btn { min-height: 44px; }
 .install .x { border: 0; background: transparent; color: var(--muted); min-height: 44px; min-width: 44px; font-size: 22px; cursor: pointer; }
 
+.names { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px 6px; }
+.names summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.names .hint { margin-bottom: 10px; }
+.names .btn { margin-bottom: 12px; min-height: 44px; }
+.name-row { display: grid; grid-template-columns: minmax(0, 110px) minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 8px; }
+.name-row label { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.name-row input { min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .foot { margin: 0; font-size: 13px; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) { .dest, .btn { transition: transform .08s ease; } }
@@ -233,6 +240,13 @@ a, button, input { font: inherit; touch-action: manipulation; }
     </div>
   </main>
 
+  <details class="names">
+    <summary>Názvy zastávek pro IDOS</summary>
+    <p class="hint">Když IDOS napíše „upřesněte výchozí nebo cílový bod spojení“, otevřete IDOS, napište do cíle název obce a vyberte zastávku z nabídky. Přesný název z nabídky opište sem. Uloží se v telefonu a použije se u všech spojení.</p>
+    <a class="btn ghost" href="https://idos.cz/autobusy/spojeni/" target="_blank" rel="noopener">Otevřít IDOS</a>
+    <div id="names-list"></div>
+  </details>
+
   <section aria-label="Vzhled">
     <p class="label">Vzhled</p>
     <div class="seg" id="theme-seg">
@@ -255,7 +269,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
 <script>
 (function () {
   var DESTS = ["Mohelnice", "Zábřeh", "Šumperk", "Moravičany", "Palonín", "Bílá Lhota", "Bouzov", "Vlčice", "Obectov", "Pavlov"];
-  var QUERY = { "Mohelnice": "Mohelnice; okres Šumperk" };
+  var QUERY = { "Mohelnice": "Mohelnice,,aut.st." };
   var SUB = { "Mohelnice": "okres Šumperk" };
   var ROUTES = [
     { id: "route-1", a: "Moravičany", b: "Olomouc hl.n.", short: "Olomouc", note: "" },
@@ -311,7 +325,7 @@ a, button, input { font: inherit; touch-action: manipulation; }
   }
 
   function busLink(place) {
-    place = QUERY[place] || place;
+    place = OVR[place] || QUERY[place] || place;
     return S.dir === "from" ? spojeni("autobusy", "Loštice", place) : spojeni("autobusy", place, "Loštice");
   }
   function renderBus() {
@@ -465,6 +479,27 @@ a, button, input { font: inherit; touch-action: manipulation; }
   $("#install-x").addEventListener("click", function () {
     inst.hidden = true;
     try { localStorage.setItem("lostice-install-x", "1"); } catch (e) {}
+  });
+
+  var OVR = {};
+  try { OVR = JSON.parse(localStorage.getItem("lostice-names") || "{}") || {}; } catch (e) { OVR = {}; }
+  DESTS.forEach(function (d, i) {
+    var row = document.createElement("div");
+    row.className = "name-row";
+    var lab = document.createElement("label");
+    lab.textContent = d;
+    lab.htmlFor = "nm-" + i;
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.id = "nm-" + i; inp.placeholder = d; inp.autocomplete = "off";
+    inp.value = OVR[d] || "";
+    inp.addEventListener("input", function () {
+      var v = inp.value.trim();
+      if (v) { OVR[d] = v; } else { delete OVR[d]; }
+      try { localStorage.setItem("lostice-names", JSON.stringify(OVR)); } catch (e) {}
+      renderBus();
+    });
+    row.appendChild(lab); row.appendChild(inp);
+    $("#names-list").appendChild(row);
   });
 
   renderAll();

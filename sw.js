@@ -1,5 +1,5 @@
 // Service worker: aplikace se otevře i bez připojení. Při změně souborů zvyšte číslo verze.
-var CACHE = "lostice-v3";
+var CACHE = "lostice-v5";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
